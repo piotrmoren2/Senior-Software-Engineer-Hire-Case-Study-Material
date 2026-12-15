@@ -1,0 +1,5 @@
+deal_id,company,fund,quarter,sector,country,security_type,covenant,risk_category,carrying_value_eur,ebitda_eur_m,ev_eur_m,leverage,ltv,ev_ebitda,mark,gross_moc,gross_irr,oid,margin_bps,all_in_bps,yield,floor_bps
+N003,Callund Medical,Fund A,2026-09-30,Healthcare,United States,Senior,Cov-lite,2,21457000.0,70.7,1901.8,6.48,24.4,35.66,99.6,1.185,6.3%,0.0109,443.0,909.0,0.1272,0.0
+N004,Belstan Services,Fund D,2026-09-30,,France,Senior,Loose,5,41283000.0,17.5,358.0,10.61,0.811,9.46,14.54,0.971,-0.1099,0.0312,0.0,668.0,0.0328,0.0
+N005,Kelstan Software,Fund E,2026-09-30,Technology & Media,France,Senior,Full,2,74962000.0,54.2,1095.4,9.19,0.689,13.72,94.94,1.214,0.0859,0.0238,419.0,689.0,0.0693,0.0
+N005,Kelstan Software,Fund E,2026-09-30,Technology & Media,France,Senior,Full,2,74962000.0,54.2,1095.4,9.79,0.689,13.72,94.94,1.214,0.0859,0.0238,419.0,689.0,0.0693,0.0

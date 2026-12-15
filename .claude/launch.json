@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "deal-benchmarking",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "Set-Location -LiteralPath 'C:\\Users\\Piotr\\Desktop\\Senior Software Engineer Hire Case Study Material\\part-2-deal-benchmarking'; & .\\.venv\\Scripts\\python.exe app.py"
+      ],
+      "port": 5000
+    }
+  ]
+}

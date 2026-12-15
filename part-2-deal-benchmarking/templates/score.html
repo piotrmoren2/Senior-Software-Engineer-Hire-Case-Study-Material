@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Score a deal</title>
+<style>
+  body { font-family: Arial; margin: 20px; background: #f4f4f4; }
+  h1 { background: #1f4e79; color: white; padding: 10px; }
+  a { color: #1f4e79; margin-right: 15px; }
+  input, select { margin: 5px; padding: 4px; }
+  .box { background: white; padding: 15px; margin-top: 10px; }
+  table { border-collapse: collapse; }
+  td, th { border: 1px solid #ccc; padding: 4px 10px; }
+  .HIGH { color: red; font-weight: bold; }
+  .LOW { color: orange; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Benchmarking</h1>
+<a href="/">Benchmark</a><a href="/score">Score a deal</a>
+
+{% if msg %}<div class="box">{{ msg }}</div>{% endif %}
+
+<div class="box">
+  <h3>Enter a deal</h3>
+  <form method="post" action="/score">
+    Sector: <select name="sector">{% for s in sectors %}<option>{{ s }}</option>{% endfor %}</select><br>
+    {% for m in metrics %}{{ m }}: <input name="{{ m }}" size="8"> {% endfor %}<br>
+    <button>Score</button>
+  </form>
+  <h3>or upload a CSV (same columns as data/benchmark.csv)</h3>
+  <form method="post" action="/score" enctype="multipart/form-data">
+    <input type="file" name="file"> <button>Score file</button>
+  </form>
+</div>
+
+{% if results %}
+{% for r in results %}
+<div class="box">
+  <h3>{{ r.deal_id }} {{ r.company }} ({{ r.sector }})</h3>
+  <table>
+    <tr><th>metric</th><th>value</th><th>percentile</th><th>cohort median</th><th></th></tr>
+    {% for s in r.scores %}
+    <tr><td>{{ s.metric }}</td><td>{{ s.value }}</td><td>{{ s.percentile }}</td><td>{{ s.median }}</td><td class="{{ s.flag }}">{{ s.flag }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endfor %}
+<div class="box">
+  <form method="post" action="/contribute">
+    <input type="hidden" name="payload" value='{{ payload }}'>
+    <button>Add to benchmark</button>
+  </form>
+</div>
+{% endif %}
+</body>
+</html>
