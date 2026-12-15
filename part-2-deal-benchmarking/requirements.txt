@@ -1,2 +1,5 @@
-flask
+fastapi>=0.115
+uvicorn
+jinja2
+python-multipart
 pandas

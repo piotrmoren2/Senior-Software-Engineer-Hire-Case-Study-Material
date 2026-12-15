@@ -9,7 +9,9 @@ something the wider team depends on. You are the software engineer who inherits 
 
 | Path | What it is |
 |---|---|
-| `app.py` | The whole backend: benchmark API, scoring, "add to benchmark" |
+| `bench_service/` | The backend (FastAPI): app assembly (`main.py`), JSON API (`api.py`), pages (`pages.py`) |
+| `bench_service/domain/` | What the tool knows and calculates: metrics and filters (`schema.py`), quartiles and scoring (`analytics.py`) |
+| `bench_service/infrastructure/` | Plumbing: data access (`store.py`), file paths (`config.py`), wiring for routes (`dependencies.py`) |
 | `templates/` | The two pages (`index.html`, `score.html`) |
 | `data/benchmark.csv` | The benchmark: one row per deal per quarter (synthetic, ~2,500 rows, 320 deals) |
 | `data/schema.md` | Column definitions and units |
@@ -26,10 +28,12 @@ correlations and quarter-to-quarter behaviour) but no row describes a real compa
 python -m venv .venv
 .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python app.py                   # http://127.0.0.1:5000
+uvicorn bench_service.main:app --reload --port 5000    # http://127.0.0.1:5000
 ```
 
-Python 3.10+. The "Add to benchmark" button writes to `data/benchmark.csv`; keep a copy of the original if you want to reset.
+Python 3.10+. The JSON API is documented at http://127.0.0.1:5000/docs.
+
+The "Add to benchmark" button appends to `data/benchmark.csv`. To reset it: `git restore data/benchmark.csv`.
 
 ## What to hand back
 
