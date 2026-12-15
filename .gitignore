@@ -4,6 +4,10 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# Node dependencies and build output
+node_modules/
+dist/
+
 # Local settings and secrets
 .env
 
@@ -11,6 +15,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Machine-specific tool config
+# Machine-specific tool config and caches
 .claude/launch.json
 .claude/settings.local.json
+.impeccable/
