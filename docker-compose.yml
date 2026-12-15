@@ -1,0 +1,76 @@
+# The whole product in three containers: the database, the API, and the web server with the front end.
+#
+#   docker compose up -d --build     build and start. The site is on http://localhost:8080
+#   docker compose logs -f api       follow the API's output
+#   docker compose down              stop. The data is kept
+#   docker compose down -v           stop and delete the data
+#
+# To start the demo data over without deleting anything else:
+#   docker compose exec api python -m bench_service.seed --reset
+#
+# Settings come from the environment, or from a file named .env beside this one (never committed).
+# The defaults below are for running it on your own machine. A server sets its own: see deploy/azure.
+#
+# backend/docker-compose.yml is a different thing: only the database, for developing the API outside Docker.
+
+# A fixed name, so containers and data do not depend on what this folder is called.
+# It differs from the development database's name ("benchmarking"), so the two never share data.
+name: benchmarking-app
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bench}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bench}
+      POSTGRES_DB: ${POSTGRES_DB:-bench}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # No published port: only the API talks to the database.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    image: ${API_IMAGE:-benchmarking-api}
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-bench}:${POSTGRES_PASSWORD:-bench}@db:5432/${POSTGRES_DB:-bench}
+    depends_on:
+      db:
+        condition: service_healthy
+    # No published port: the web server is the only way in.
+    healthcheck:
+      # Answers only when the API is up and can read the benchmark from the database.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/options', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    image: ${WEB_IMAGE:-benchmarking-web}
+    environment:
+      # Not set: plain HTTP. A host name: HTTPS for that name (see frontend/Caddyfile).
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      # Certificates are kept across restarts, so a restart does not ask for new ones.
+      - web-data:/data
+      - web-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  web-data:
+  web-config:

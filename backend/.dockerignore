@@ -1,0 +1,12 @@
+# Keep the image to what the API runs on. Everything not listed in the Dockerfile's COPY lines is
+# left out anyway; this stops Docker from even sending it to the build.
+.venv/
+**/__pycache__/
+**/*.py[cod]
+.pytest_cache/
+.env
+samples/
+*.md
+docker-compose.yml
+Dockerfile
+.dockerignore

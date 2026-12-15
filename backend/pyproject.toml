@@ -1,0 +1,20 @@
+# Settings for the development tools. What the API needs to run is in requirements.txt.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]          # so the tests can import bench_service without installing it
+addopts = "-q"
+markers = ["database: needs the Postgres test database (set on its own by tests/conftest.py)"]
+
+[tool.ruff]
+line-length = 140           # the code is written wide; this is the limit it already keeps to
+target-version = "py310"    # the oldest Python the README promises
+
+[tool.ruff.lint]
+# E, W: style errors and warnings.  F: mistakes (unused or undefined names).
+# B: likely bugs.  UP: old syntax that has a newer form.  SIM: code that can be said more simply.
+select = ["E", "W", "F", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# conftest.py must point the application at the test database before it imports the application.
+"tests/conftest.py" = ["E402"]

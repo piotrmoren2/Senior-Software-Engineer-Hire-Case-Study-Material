@@ -11,6 +11,8 @@ export interface MetricInfo {
   entry_hint: string;
   /** The heading this metric is listed under. Metrics arrive group by group. */
   group: string;
+  /** What a high value means for the lender ("more risk", "more return"), or "" when it says neither. */
+  high: string;
 }
 
 export interface ScoringRules {
@@ -32,6 +34,55 @@ export interface BenchmarkSeries {
   p50: number[];
   p75: number[];
   deals: number;
+}
+
+/** How one group of deals spreads on a metric. The figures are null when no deal in the group reports it. */
+export interface Spread {
+  name: string;
+  deals: number;
+  /** Of those deals, how many report the metric. */
+  reporting: number;
+  lowest: number | null;
+  p25: number | null;
+  median: number | null;
+  p75: number | null;
+  highest: number | null;
+  /** Enough deals report the metric for a score to rest on this group. */
+  enough_peers: boolean;
+}
+
+/** A metric across the groups of one column, over the recent book: the deals a new deal is scored against. */
+export interface GroupSpreads {
+  by: string;
+  recent: PeerGroup;
+  min_peers: number;
+  /** Every group together. */
+  book: Spread;
+  groups: Spread[];
+}
+
+export interface PairPoint {
+  deal_id: string;
+  company: string;
+  sector: string;
+  x: number;
+  y: number;
+}
+
+/** Two metrics deal by deal, over the recent book. Only a deal that reports both is a point. */
+export interface MetricPair {
+  recent: PeerGroup;
+  points: PairPoint[];
+  x_median: number | null;
+  y_median: number | null;
+}
+
+/** Year by year: the deals and rows in the benchmark, and how many of the rows report each metric. */
+export interface Coverage {
+  years: number[];
+  deals: number[];
+  rows: number[];
+  metrics: { metric: string; label: string; reported: number[] }[];
 }
 
 export interface Issue {
@@ -142,12 +193,24 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 const json = (body: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const query = (values: Record<string, string | number>) => new URLSearchParams(Object.entries(values).map(([k, v]) => [k, String(v)])).toString();
 
+/** The filters that are set: column -> value. "" means "All" and is not sent. */
+export type Filters = Record<string, string>;
+const set = (filters: Filters) => Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== ""));
+
 export const api = {
   options: () => call<Options>("/options"),
 
-  /** Quartiles of a metric per quarter. Filters with an empty value are not sent. */
-  benchmark: (metric: string, filters: Record<string, string>) =>
-    call<BenchmarkSeries>(`/benchmark?${query({ metric, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== "")) })}`),
+  /** Quartiles of a metric per quarter. */
+  benchmark: (metric: string, filters: Filters) => call<BenchmarkSeries>(`/benchmark?${query({ metric, ...set(filters) })}`),
+
+  /** How a metric spreads within each value of the column `by`, across the recent book. */
+  groups: (metric: string, by: string, filters: Filters) => call<GroupSpreads>(`/benchmark/groups?${query({ metric, by, ...set(filters) })}`),
+
+  /** Two metrics deal by deal, across the recent book. */
+  pair: (x: string, y: string, filters: Filters) => call<MetricPair>(`/benchmark/pair?${query({ x, y, ...set(filters) })}`),
+
+  /** Deals, rows and reported metrics per year. */
+  coverage: (filters: Filters) => call<Coverage>(`/benchmark/coverage?${query(set(filters))}`),
 
   scoreFile: (file: File, rules: ScoringRules) => {
     const form = new FormData();

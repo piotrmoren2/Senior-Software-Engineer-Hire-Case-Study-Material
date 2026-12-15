@@ -91,9 +91,9 @@ describe("export", () => {
     const special = dataset.indexes.filter((index) => index.id === "HF-ED-SS");
     const csv = toCsv(viewRows(dataset, special, ["2026-08", "2026-09"]));
     const lines = csv.trim().split("\r\n");
-    expect(lines[0]).toBe("date,index_id,index_name,monthly_return,cumulative_return");
+    expect(lines[0]).toBe("date,index_id,index_name,monthly_return,cumulative_return,drawdown");
     expect(lines).toHaveLength(3);
-    expect(lines[1]).toMatch(/^2026-08-31,HF-ED-SS,Special Situations,-?\d\.\d+,-?\d\.\d{8}$/);
-    expect(lines[2]).toBe("2026-09-30,HF-ED-SS,Special Situations,,");
+    expect(lines[1]).toMatch(/^2026-08-31,HF-ED-SS,Special Situations,-?\d\.\d+,-?\d\.\d{8},-?\d\.\d{8}$/);
+    expect(lines[2]).toBe("2026-09-30,HF-ED-SS,Special Situations,,,");
   });
 });

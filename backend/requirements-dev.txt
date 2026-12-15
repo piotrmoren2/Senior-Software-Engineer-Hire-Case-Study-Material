@@ -1,0 +1,5 @@
+# What a developer or CI needs on top of requirements.txt. The server does not install these.
+#   pip install -r requirements.txt -r requirements-dev.txt -c constraints.txt
+pytest      # the test runner
+httpx       # lets the tests call the API in-process, with no server running
+ruff        # the linter

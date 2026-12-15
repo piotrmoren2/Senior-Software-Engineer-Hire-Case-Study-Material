@@ -1,0 +1,6 @@
+# These files run on Linux (in a container or on the server), where a Windows line ending breaks them.
+# Keep them with Unix line endings whatever machine checks the repository out.
+*.sh            text eol=lf
+Caddyfile       text eol=lf
+Dockerfile      text eol=lf
+cloud-init.yml  text eol=lf

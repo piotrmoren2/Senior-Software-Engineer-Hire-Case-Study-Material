@@ -1,0 +1,20 @@
+#cloud-config
+# What the server does on its first boot: install Docker, add some swap, and make a home for the app.
+# provision.ps1 hands this file to Azure when it creates the machine.
+
+package_update: true
+packages:
+  - docker.io
+  - docker-compose-v2
+
+# The machine has 1 GB of memory. The stack uses a fraction of it; swap is there so a spike slows it down instead of killing it.
+swap:
+  filename: /swapfile
+  size: 1G
+  maxsize: 1G
+
+runcmd:
+  # The deploying user runs Docker without sudo.
+  - usermod -aG docker azureuser
+  - mkdir -p /opt/benchmarking
+  - chown azureuser:azureuser /opt/benchmarking

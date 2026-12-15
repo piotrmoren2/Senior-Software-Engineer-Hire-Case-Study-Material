@@ -17,6 +17,9 @@
   --series-2: #f47230;
   --series-3: #00b894;
   --series-4: #f2a600;
+  /* Gain and loss are two opposite hues, with the surface as the neutral middle. */
+  --gain: #257de0;
+  --loss: #ec4647;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -35,6 +38,8 @@
     --series-2: #e76624;
     --series-3: #00a888;
     --series-4: #d28e05;
+    --gain: #338ced;
+    --loss: #eb6263;
   }
 }
 
@@ -83,6 +88,14 @@ nav a[aria-current="page"] {
   font-weight: 600;
 }
 
+/* Who built it and when: pushed to the right end of the header. */
+.credit {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 main {
   display: grid;
   gap: 16px;
@@ -91,8 +104,17 @@ main {
   padding: 16px 24px 32px;
 }
 
-/* Index explorer: the charts take the width; the controls sit in a column on the right and stay in view,
-   because the index picker is also the legend. Below 1000px the controls go on top instead. */
+/* A wide table scrolls inside its own card. Without this a grid item grows to fit its content, and the whole page scrolls sideways. */
+main > *,
+.explorer-main > *,
+.explorer-controls > *,
+.tab-panel > *,
+.stale > * {
+  min-width: 0;
+}
+
+/* A screen of views with controls (HF indexes, Deal benchmark): the views take the width; the controls sit
+   in a column on the right and stay in view. Below 1000px the controls go on top instead. */
 .explorer,
 .explorer-controls,
 .explorer-main {
@@ -103,20 +125,28 @@ main {
 }
 
 @media (min-width: 1000px) {
+  /* On a wide screen the explorer is as tall as the window has room for, so a view is read without
+     scrolling the page. 153px is everything else on the page: the header (54px), the page's padding
+     above (16px) and below (32px), the page title (35px) and the gap under it (16px). */
   .explorer {
+    --explorer-height: calc(100vh - 153px);
     grid-template-columns: minmax(0, 1fr) 300px;
     align-items: start;
   }
 
+  /* The tabs take their own height and the view takes the rest. A view that needs more than the
+     window has (a short window) makes the page taller instead of being cut off. */
   .explorer-main {
     grid-area: 1 / 1;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: var(--explorer-height);
   }
 
   .explorer-controls {
     grid-area: 1 / 2;
     position: sticky;
     top: 16px;
-    max-height: calc(100vh - 32px);
+    max-height: var(--explorer-height);
     overflow-y: auto;
   }
 }
@@ -297,7 +327,24 @@ legend {
   flex: 1 1 320px;
 }
 
+/* Dropdowns with their names above them: one under another in the side column, side by side when the column is on top. */
+.filter-stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px 16px;
+  align-items: end;
+}
+
+.filter-stack select {
+  width: 100%;
+}
+
+.filter-stack button.link {
+  justify-self: start;
+}
+
 .filter-row label,
+.filter-stack label,
 .field-grid label {
   display: flex;
   flex-direction: column;
@@ -760,6 +807,419 @@ form.card {
   color: var(--text-secondary);
 }
 
+/* Tabs: one view at a time. The active tab is marked by an underline as well as its colour.
+   Every tab has the same weight, so the row does not shift when the active one changes.
+   On a narrow screen the tabs wrap onto more rows, so none of them is hidden. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs button {
+  flex: none;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 6px 6px 0 0;
+  background: none;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.tabs button:hover {
+  color: var(--text-primary);
+}
+
+.tabs button[aria-selected="true"] {
+  box-shadow: inset 0 -2px 0 var(--accent);
+  color: var(--text-primary);
+}
+
+.tabs button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The view under the tabs. The panel is a grid, like every block that holds cards, so a card would
+   stretch to the bottom of it. Only a card marked "fill" (a chart, the data table) should: it gives
+   the extra height to its chart or table. Other cards keep their own height. */
+.tab-panel > .card:not(.fill) {
+  align-self: start;
+}
+
+.tab-panel > .card.fill {
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-panel > .card.fill > .chart-area,
+.tab-panel > .card.fill > .table-scroll {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 300px;
+  max-height: none;
+}
+
+/* The chart is taken out of the flow, so it takes its size from the space it is given and never props it open. */
+.tab-panel > .card.fill > .chart-area {
+  position: relative;
+}
+
+.tab-panel > .card.fill > .chart-area > .recharts-responsive-container {
+  position: absolute;
+  inset: 0;
+}
+
+/* Below 1000px the controls are on top and the page scrolls anyway, so a view gets a share of the window. */
+@media (max-width: 999px) {
+  .tab-panel > .card.fill > .chart-area,
+  .tab-panel > .card.fill > .table-scroll {
+    flex: none;
+    height: clamp(320px, 50vh, 560px);
+  }
+}
+
+/* A card's title with a control beside it. */
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.card-head h2 {
+  margin: 0;
+}
+
+.inline-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* A name with its line key in front. */
+.keyed {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* A button that reads as a link: it changes what is shown, it does not submit anything. */
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Month by month: a row per year, a column per month, each cell shaded by its return. */
+.heat-grid {
+  min-width: 640px;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+}
+
+.heat-grid th,
+.heat-grid td {
+  position: static;
+  padding: 0;
+  border: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.heat-grid thead th {
+  padding-bottom: 2px;
+}
+
+.heat-grid tbody th {
+  width: 48px;
+  font-weight: 400;
+}
+
+.heat-cell {
+  width: 100%;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* An unusual month is ringed in ink, so it is marked by more than its colour. */
+.heat-cell.unusual {
+  box-shadow: inset 0 0 0 1.5px var(--text-primary);
+  font-weight: 600;
+}
+
+.heat-cell:hover,
+.heat-cell[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.heat-missing {
+  color: var(--text-secondary);
+}
+
+.heat-year {
+  width: 60px;
+  font-weight: 600;
+}
+
+.heat-year.partial {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+/* What moved underneath: one row per index, a bar from the zero line, the value, and how unusual it was. */
+.drivers {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--grid);
+}
+
+.drivers h4 {
+  margin: 12px 0 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.driver-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(120px, 1fr) 64px minmax(0, 1.4fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 30px;
+}
+
+.driver-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  height: 22px;
+}
+
+.driver-half {
+  display: flex;
+  height: 100%;
+  align-items: center;
+}
+
+/* Losses grow leftwards from the zero line, gains rightwards. The end away from the line is rounded. */
+.driver-half.loss {
+  justify-content: flex-end;
+  border-right: 1px solid var(--axis);
+}
+
+.driver-half i {
+  display: block;
+  height: 14px;
+  min-width: 2px;
+}
+
+.driver-half.loss i {
+  border-radius: 4px 0 0 4px;
+  background: var(--loss);
+}
+
+.driver-half.gain i {
+  border-radius: 0 4px 4px 0;
+  background: var(--gain);
+}
+
+button.link:disabled {
+  color: var(--text-secondary);
+  text-decoration: none;
+  cursor: default;
+}
+
+/* A card stays on screen, dimmed, while a newer answer loads, so nothing jumps. */
+.card.loading {
+  opacity: 0.5;
+}
+
+/* By group: a line per group on one shared scale. The box is the middle half of the group,
+   the tick its median, the thin line its full range, and the dashed line the whole book's median. */
+.spread-table tbody th {
+  position: static;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.spread-table tbody th .hint {
+  display: block;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.spread-table th,
+.spread-table td {
+  padding-block: 3px;
+}
+
+.spread-table tr.whole th,
+.spread-table tr.whole td {
+  font-weight: 600;
+}
+
+.spread-scale {
+  width: 42%;
+  min-width: 240px;
+}
+
+.spread-scale div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.spread-track {
+  position: relative;
+  height: 22px;
+}
+
+.spread-track i {
+  position: absolute;
+  top: 50%;
+}
+
+.spread-track .spread-book {
+  top: 0;
+  height: 100%;
+  border-left: 1px dashed var(--text-secondary);
+}
+
+.spread-range {
+  height: 2px;
+  margin-top: -1px;
+  background: var(--axis);
+}
+
+.spread-box,
+.spread-key.box {
+  height: 12px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--series-1) 55%, var(--surface));
+}
+
+.spread-box {
+  min-width: 2px;
+  margin-top: -6px;
+}
+
+/* A group too small to score against is drawn in grey, and says so beside its name. */
+.thin .spread-box {
+  background: color-mix(in srgb, var(--text-secondary) 45%, var(--surface));
+}
+
+.spread-median {
+  width: 2px;
+  height: 18px;
+  margin: -9px 0 0 -1px;
+  background: var(--text-primary);
+}
+
+.spread-key,
+.dot-key {
+  display: inline-block;
+  flex: none;
+}
+
+.spread-key.box {
+  width: 24px;
+}
+
+.spread-key.median {
+  width: 2px;
+  height: 14px;
+  background: var(--text-primary);
+}
+
+.spread-key.range {
+  width: 24px;
+  height: 2px;
+  background: var(--axis);
+}
+
+.spread-key.book {
+  height: 14px;
+  border-left: 1px dashed var(--text-secondary);
+}
+
+.dot-key {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--series-1);
+}
+
+/* A tooltip line with no line key in front: the value, then its name. */
+.readout-row.plain {
+  grid-template-columns: 72px 1fr;
+}
+
+/* Coverage: a row per metric, a column per year, each cell the share of rows that report the metric. */
+.coverage-grid {
+  --cell: color-mix(in srgb, var(--text-secondary) 9%, var(--surface));
+  min-width: 780px;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+}
+
+.coverage-grid th,
+.coverage-grid td {
+  position: static;
+  height: 25px;
+  padding: 0 4px;
+  border: 0;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage-grid thead th:first-child,
+.coverage-grid tbody th {
+  width: 116px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.coverage-grid tbody th {
+  color: var(--text-primary);
+  font-weight: 400;
+}
+
+.coverage-grid .counts th,
+.coverage-grid .counts td {
+  color: var(--text-secondary);
+}
+
+.coverage-cell {
+  border-radius: 4px;
+}
+
+.coverage-cell.total {
+  font-weight: 600;
+}
+
 /* Tables */
 details > summary {
   cursor: pointer;
@@ -800,6 +1260,22 @@ th {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* A table with many columns: a heading may run to two lines, so a column is only as wide as its figures,
+   and the cells sit a little closer together. */
+table.wrap-head th {
+  vertical-align: bottom;
+  white-space: normal;
+}
+
+table.wrap-head th,
+table.wrap-head td {
+  padding-inline: 8px;
 }
 
 tr.undone td {

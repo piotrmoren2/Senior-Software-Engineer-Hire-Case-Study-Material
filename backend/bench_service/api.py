@@ -1,12 +1,14 @@
 """JSON endpoints. main.py mounts this router under /api."""
+from enum import Enum
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
 from bench_service.domain import analytics, submissions, validation
-from bench_service.domain.schema import (MEASURES, BenchmarkSeries, Contribution, Deal, DealFilters, Metric, ScoringInput,
-                                         Sector, SkippedRow)
+from bench_service.domain.analytics import Coverage, GroupSpreads, MetricPair
+from bench_service.domain.schema import (FILTERS, MEASURES, BenchmarkSeries, Contribution, Deal, DealFilters, Metric,
+                                         ScoringInput, Sector, SkippedRow)
 from bench_service.domain.scoring import ScoringRules
 from bench_service.domain.submissions import Review
 from bench_service.infrastructure.dependencies import StoreDep
@@ -14,6 +16,9 @@ from bench_service.infrastructure.dependencies import StoreDep
 router = APIRouter()
 
 RulesQuery = Annotated[ScoringRules, Query()]
+FiltersQuery = Annotated[DealFilters, Query()]
+# A deal can be grouped by any column it can be filtered on.
+GroupBy = Enum("GroupBy", {column: column for column in FILTERS}, type=str)
 
 
 class MetricInfo(BaseModel):
@@ -22,6 +27,7 @@ class MetricInfo(BaseModel):
     unit: str           # "x", "pct" (stored as a decimal), "bps" or "par"
     entry_hint: str     # the unit to show beside a field where a value is typed
     group: str          # the heading this metric is listed under
+    high: str           # what a high value means for the lender: "more risk", "more return", ... or "" when it says neither
 
 
 class Options(BaseModel):
@@ -46,17 +52,43 @@ class ContributionResult(BaseModel):
 
 @router.get("/options")
 def options(store: StoreDep) -> Options:
-    metrics = [MetricInfo(id=column, label=m.label, unit=m.unit, entry_hint=m.entry_hint, group=m.group)
+    metrics = [MetricInfo(id=column, label=m.label, unit=m.unit, entry_hint=m.entry_hint, group=m.group, high=m.high)
                for column, m in MEASURES.items()]
     return Options(metrics=metrics, filters=analytics.filter_options(store.load()),
                    sectors=[sector.value for sector in Sector], scoring=ScoringRules())
 
 
 @router.get("/benchmark")
-def benchmark(store: StoreDep, filters: Annotated[DealFilters, Query()],
-              metric: Metric = Metric.leverage) -> BenchmarkSeries:
+def benchmark(store: StoreDep, filters: FiltersQuery, metric: Metric = Metric.leverage) -> BenchmarkSeries:
+    """Quartiles of a metric, quarter by quarter."""
     deals = analytics.filter_deals(store.load(), filters.active())
     return analytics.quartiles_by_quarter(deals, metric.value)
+
+
+@router.get("/benchmark/groups")
+def benchmark_groups(store: StoreDep, filters: FiltersQuery, metric: Metric = Metric.leverage,
+                     by: GroupBy = GroupBy.sector) -> GroupSpreads:
+    """How a metric spreads within each sector (or fund, country, ...) of the recent book.
+
+    The recent book is the deals a new deal is scored against. A group is marked as having enough
+    peers when a score could rest on it under the default scoring rules.
+    """
+    deals = analytics.filter_deals(store.load(), filters.active())
+    return analytics.spread_by_group(deals, metric.value, by.value, ScoringRules().min_peers)
+
+
+@router.get("/benchmark/pair")
+def benchmark_pair(store: StoreDep, filters: FiltersQuery, x: Metric = Metric.leverage,
+                   y: Metric = Metric.margin_bps) -> MetricPair:
+    """Two metrics deal by deal, for every deal of the recent book that reports both."""
+    deals = analytics.filter_deals(store.load(), filters.active())
+    return analytics.metric_pair(deals, x.value, y.value)
+
+
+@router.get("/benchmark/coverage")
+def benchmark_coverage(store: StoreDep, filters: FiltersQuery) -> Coverage:
+    """Year by year: the deals and rows in the benchmark, and how many of the rows report each metric."""
+    return analytics.coverage(analytics.filter_deals(store.load(), filters.active()))
 
 
 @router.post("/scores/file")

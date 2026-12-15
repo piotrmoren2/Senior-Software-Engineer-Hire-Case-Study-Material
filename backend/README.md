@@ -10,7 +10,7 @@ something the wider team depends on. You are the software engineer who inherits 
 | Path | What it is |
 |---|---|
 | `bench_service/` | The backend (FastAPI), JSON only: app assembly (`main.py`), the API (`api.py`). The screens are the React app in `../frontend` |
-| `bench_service/domain/` | What the tool knows and calculates: the `Deal` class (`schema.py`), upload checking (`validation.py`, `submissions.py`), quartiles (`analytics.py`), scoring (`scoring.py`) |
+| `bench_service/domain/` | What the tool knows and calculates: the `Deal` class (`schema.py`), upload checking (`validation.py`, `submissions.py`), quartiles and the views of the book: by group, two metrics, coverage (`analytics.py`), scoring (`scoring.py`) |
 | `bench_service/infrastructure/` | Plumbing: database tables (`database.py`), data access (`store.py`), settings (`config.py`), wiring for routes (`dependencies.py`) |
 | `migrations/`, `alembic.ini` | Database migrations (Alembic) |
 | `docker-compose.yml` | Postgres for local development |

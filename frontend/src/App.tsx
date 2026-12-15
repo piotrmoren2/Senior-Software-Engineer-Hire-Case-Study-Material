@@ -25,6 +25,7 @@ export function App() {
             </a>
           ))}
         </nav>
+        <span className="credit">Piotr Moren 12.2026</span>
       </header>
       <main>
         {route.path === "/benchmark" ? (

@@ -31,10 +31,10 @@ function yearTicks(rows: ChartRow[]): string[] | undefined {
 export function ReturnChart({ title, note, rows, series }: Props) {
   const ticks = yearTicks(rows);
   return (
-    <section className="card">
+    <section className="card fill">
       <h2>{title}</h2>
       {note && <p className="note">{note}</p>}
-      {/* The height comes from styles.css (.chart-area), so every chart in the app is the same height. */}
+      {/* The height comes from styles.css: inside a tab the chart fills the view, elsewhere .chart-area sets it. */}
       <div className="chart-area">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
