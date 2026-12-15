@@ -1,0 +1,16 @@
+# Python environment and bytecode
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local settings and secrets
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Machine-specific tool config
+.claude/launch.json
+.claude/settings.local.json
