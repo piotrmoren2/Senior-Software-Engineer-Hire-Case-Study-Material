@@ -25,13 +25,13 @@ def filtered(d, args):
     return d
 
 
-@app.route("/")
+@app.get("/")
 def index():
     opts = {f: sorted(df[f].dropna().unique().tolist()) for f in FILTERS}
     return render_template("index.html", metrics=METRICS, opts=opts)
 
 
-@app.route("/api/benchmark")
+@app.get("/api/benchmark")
 def api_benchmark():
     metric = request.args.get("metric", "leverage")
     d = filtered(df, request.args)
@@ -55,10 +55,13 @@ def score_row(row):
     return res
 
 
-@app.route("/score", methods=["GET", "POST"])
-def score():
-    if request.method == "GET":
-        return render_template("score.html", metrics=METRICS, results=None, sectors=sorted(df["sector"].dropna().unique()))
+@app.get("/score")
+def score_form():
+    return render_template("score.html", metrics=METRICS, results=None, sectors=sorted(df["sector"].dropna().unique()))
+
+
+@app.post("/score")
+def score_submit():
     if request.files.get("file") and request.files["file"].filename:
         new = pd.read_csv(request.files["file"])
     else:
@@ -71,7 +74,7 @@ def score():
                            sectors=sorted(df["sector"].dropna().unique()))
 
 
-@app.route("/contribute", methods=["POST"])
+@app.post("/contribute")
 def contribute():
     global df
     new = pd.DataFrame(json.loads(request.form["payload"]))
