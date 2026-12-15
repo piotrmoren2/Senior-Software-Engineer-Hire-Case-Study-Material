@@ -1,10 +1,10 @@
-"""The calculations: benchmark quartiles over time, and scoring a deal against the book.
+"""Calculations over the benchmark: filtering, and quartiles over time. Scoring a deal is in scoring.py.
 
 Plain functions over DataFrames. Nothing here knows about HTTP or where the data is stored.
 """
 import pandas as pd
 
-from bench_service.domain.schema import FILTERS, METRICS, BenchmarkSeries
+from bench_service.domain.schema import FILTERS, BenchmarkSeries
 
 
 def filter_deals(df: pd.DataFrame, filters: dict) -> pd.DataFrame:
@@ -34,20 +34,9 @@ def quartiles_by_quarter(deals: pd.DataFrame, metric: str) -> BenchmarkSeries:
         deals=int(deals["deal_id"].nunique()))
 
 
-def score_row(row, df: pd.DataFrame) -> list:
-    # compare against the same sector, recent quarters
-    cohort = df[(df["sector"] == row["sector"]) & (df["quarter"] >= "2025-09-30")]
-    res = []
-    for m in METRICS:
-        val = float(row[m])
-        pct = (cohort[m].dropna() <= val).mean() * 100
-        res.append({"metric": m, "value": val, "percentile": round(pct), "median": round(cohort[m].median(), 3),
-                    "flag": "HIGH" if pct > 90 else ("LOW" if pct < 10 else "")})
-    return res
-
-
-def score_deals(new: pd.DataFrame, df: pd.DataFrame) -> list:
-    """Score every row of ``new`` against the benchmark ``df``."""
-    return [{"deal_id": row.get("deal_id", "new deal"), "company": row.get("company", ""),
-             "sector": row["sector"], "scores": score_row(row, df)}
-            for _, row in new.iterrows()]
+def keys_in_benchmark(new: pd.DataFrame, df: pd.DataFrame, key: tuple) -> list:
+    """For each row of ``new``, whether the benchmark already has a row with the same key."""
+    if new.empty:
+        return []
+    taken = set(df[list(key)].astype(str).itertuples(index=False, name=None))
+    return [row_key in taken for row_key in new[list(key)].astype(str).itertuples(index=False, name=None)]

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>History</title>
+<style>
+  body { font-family: Arial; margin: 20px; background: #f4f4f4; }
+  h1 { background: #1f4e79; color: white; padding: 10px; }
+  a { color: #1f4e79; margin-right: 15px; }
+  .box { background: white; padding: 15px; margin-top: 10px; }
+  table { border-collapse: collapse; }
+  td, th { border: 1px solid #ccc; padding: 4px 10px; }
+  td.num { text-align: right; }
+  tr.latest td { background: #fff8e1; }
+  tr.undone td { color: #777; }
+  form { display: inline; margin: 0; }
+  .note { color: #555; }
+</style>
+</head>
+<body>
+<h1>Benchmarking</h1>
+<a href="/">Benchmark</a><a href="/score">Score a deal</a><a href="/contributions">History</a>
+
+{% if added is not none %}
+<div class="box">{% if added %}Added to the benchmark as contribution #{{ added }}. It can be undone below.{% else %}Nothing was added: every row was already in the benchmark.{% endif %}</div>
+{% endif %}
+{% if undone is not none %}
+<div class="box">Contribution #{{ undone }} was undone. Its rows are no longer in the benchmark.</div>
+{% endif %}
+
+<div class="box">
+  <h3>What has been added to the benchmark</h3>
+  {% if contributions %}
+  <table>
+    <tr><th>#</th><th>added (UTC)</th><th>from file</th><th>rows</th><th>status</th><th></th></tr>
+    {% for c in contributions %}
+    <tr class="{{ 'undone' if c.undone else '' }} {{ 'latest' if c.id == added or c.id == undone else '' }}">
+      <td class="num">{{ c.id }}</td>
+      <td>{{ c.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+      <td>{{ c.source or "-" }}</td>
+      <td class="num">{{ c.rows_added }}</td>
+      <td>{% if c.undone %}undone {{ c.undone_at.strftime("%Y-%m-%d %H:%M") }}{% else %}in the benchmark{% endif %}</td>
+      <td>{% if not c.undone %}<form method="post" action="/contributions/{{ c.id }}/undo" onsubmit="return confirm('Remove the {{ c.rows_added }} row(s) that contribution #{{ c.id }} added?')"><button>Undo</button></form>{% else %}-{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="note">Undo removes exactly the rows that one contribution added. The starting book is not listed here and cannot be undone. Who added a contribution is not recorded yet, because the tool has no sign-in.</p>
+  {% else %}
+  <p>Nothing has been added yet. The benchmark holds only the starting book.</p>
+  {% endif %}
+</div>
+</body>
+</html>

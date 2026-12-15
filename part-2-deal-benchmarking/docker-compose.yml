@@ -1,0 +1,24 @@
+# Local development database. The app itself is not containerised yet.
+#   docker compose up -d db      start Postgres on localhost:5432
+#   docker compose down          stop it (data is kept in the bench-db volume)
+#   docker compose down -v       stop it and delete the data
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      # Development defaults only. Set real values through the environment anywhere that matters.
+      POSTGRES_USER: ${POSTGRES_USER:-bench}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bench}
+      POSTGRES_DB: ${POSTGRES_DB:-bench}
+    ports:
+      - "5432:5432"
+    volumes:
+      - bench-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  bench-db:
