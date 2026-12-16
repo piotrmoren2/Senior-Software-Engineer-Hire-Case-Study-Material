@@ -6,6 +6,10 @@
 .pytest_cache/
 .env
 samples/
+tests/
+.ruff_cache/
+pyproject.toml
+requirements-dev.txt
 *.md
 docker-compose.yml
 Dockerfile

@@ -1,0 +1,4 @@
+# The demo server's public key, so a deployment refuses to talk to any other machine at that address.
+# It is the key this server showed at its first deployment. Replace it if the server is created again:
+#   ssh-keyscan -t ed25519 <the site's host name>
+hf-deal-benchmarking.polandcentral.cloudapp.azure.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINaZnpT+WzUr6iLLvvdTYSoGGI4Iybzhd0KWs8yvB/7P

@@ -1,6 +1,7 @@
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { LineKey } from "../components/LineKey";
 import { formatQuarter, formatValue } from "../format";
+import { formatGridline, gridlines } from "../gridlines";
 import type { BenchmarkSeries, MetricInfo } from "./api";
 import { cardClass } from "./WhenLoaded";
 
@@ -29,6 +30,7 @@ export function QuartileChart({ metric, series, book, stale }: Props) {
     book: bookMedian.get(quarter) ?? null,
   }));
   const format = (value: number | null) => formatValue(value, metric.unit);
+  const valueLines = gridlines(rows.flatMap((row) => [row.p25, row.p75, row.book]));
   // One tick per year, on its first quarter.
   const ticks = rows.map((row) => row.quarter).filter((quarter) => quarter.slice(5, 7) === "03");
 
@@ -52,7 +54,7 @@ export function QuartileChart({ metric, series, book, stale }: Props) {
               <ComposedChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--grid)" />
                 <XAxis dataKey="quarter" ticks={ticks} tickFormatter={(q: string) => q.slice(0, 4)} tick={tick} tickLine={false} axisLine={{ stroke: "var(--axis)" }} />
-                <YAxis tickFormatter={(value: number) => formatValue(value, metric.unit, metric.unit === "pct" ? 0 : 1)} tick={tick} tickLine={false} axisLine={false} width={56} domain={["auto", "auto"]} />
+                <YAxis tickFormatter={(value: number) => formatGridline(value, metric.unit)} tick={tick} tickLine={false} axisLine={false} width={56} ticks={valueLines} domain={[valueLines[0], valueLines[valueLines.length - 1]]} />
                 <Tooltip
                   isAnimationActive={false}
                   cursor={{ stroke: "var(--axis)", strokeWidth: 1 }}

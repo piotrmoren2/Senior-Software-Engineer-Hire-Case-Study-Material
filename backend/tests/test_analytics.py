@@ -44,7 +44,8 @@ def test_the_dropdowns_offer_every_value_in_the_book_with_whole_numbers_shown_as
 # --- over time --------------------------------------------------------------------------------------
 
 def test_quartiles_per_quarter_leave_out_a_quarter_with_fewer_than_three_values():
-    frame = pd.DataFrame({"deal_id": list("abcde"), "quarter": ["2026-03-31"] * 3 + ["2026-06-30"] * 2, "leverage": [1.0, 2.0, 3.0, 4.0, 5.0]})
+    frame = pd.DataFrame({"deal_id": list("abcde"), "leverage": [1.0, 2.0, 3.0, 4.0, 5.0],
+                          "quarter": ["2026-03-31"] * 3 + ["2026-06-30"] * 2})
     series = analytics.quartiles_by_quarter(frame, "leverage")
     assert series.quarters == ["2026-03-31"]
     assert (series.n, series.p25, series.p50, series.p75) == ([3], [1.5], [2.0], [2.5])

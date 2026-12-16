@@ -1,6 +1,7 @@
 import { CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { LineKey } from "../components/LineKey";
 import { formatQuarter, formatValue } from "../format";
+import { formatGridline, gridlines } from "../gridlines";
 import { api, type Filters, type MetricInfo, type MetricPair, type PairPoint } from "./api";
 import { useLoad } from "./useLoad";
 import { cardClass, WhenLoaded } from "./WhenLoaded";
@@ -64,8 +65,10 @@ function Dots({ data, x, y }: { data: MetricPair; x: MetricInfo; y: MetricInfo }
   const xMedian = data.x_median!;
   const yMedian = data.y_median!;
   const { high, alsoHigh } = highOnBoth(points, xMedian, yMedian);
-  const formatX = (value: number, digits?: number) => formatValue(value, x.unit, digits);
-  const formatY = (value: number, digits?: number) => formatValue(value, y.unit, digits);
+  const formatX = (value: number) => formatValue(value, x.unit);
+  const formatY = (value: number) => formatValue(value, y.unit);
+  const xLines = gridlines(points.map((point) => point.x));
+  const yLines = gridlines(points.map((point) => point.y));
   const byX = [...points].sort((a, b) => b.x - a.x);
 
   return (
@@ -86,8 +89,9 @@ function Dots({ data, x, y }: { data: MetricPair; x: MetricInfo; y: MetricInfo }
             <XAxis
               type="number"
               dataKey="x"
-              domain={["auto", "auto"]}
-              tickFormatter={(value: number) => formatX(value, x.unit === "x" ? 1 : undefined)}
+              ticks={xLines}
+              domain={[xLines[0], xLines[xLines.length - 1]]}
+              tickFormatter={(value: number) => formatGridline(value, x.unit)}
               tick={tick}
               tickLine={false}
               axisLine={{ stroke: "var(--axis)" }}
@@ -96,8 +100,9 @@ function Dots({ data, x, y }: { data: MetricPair; x: MetricInfo; y: MetricInfo }
             <YAxis
               type="number"
               dataKey="y"
-              domain={["auto", "auto"]}
-              tickFormatter={(value: number) => formatY(value, y.unit === "x" ? 1 : undefined)}
+              ticks={yLines}
+              domain={[yLines[0], yLines[yLines.length - 1]]}
+              tickFormatter={(value: number) => formatGridline(value, y.unit)}
               tick={tick}
               tickLine={false}
               axisLine={false}

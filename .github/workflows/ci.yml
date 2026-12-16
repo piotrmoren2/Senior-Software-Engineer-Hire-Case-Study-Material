@@ -1,0 +1,169 @@
+name: CI
+
+# Every push and every pull request is linted and tested, then started as a whole, smoke-tested, and clicked
+# through in a browser. A push to main that passes all of it is then deployed to the demo server, and the live
+# site is smoke-tested.
+#
+#   backend  --+
+#              +--> stack (build the images, start them, smoke test, browser tests) --> deploy (main only)
+#   frontend --+
+#
+# Each step is a command a developer can run on their own machine. See "Checks and CI" in the README.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to a branch makes the older run pointless, so it is cancelled. Not on main: a deployment
+# that has started is left to finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: "Backend: lint and tests"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    # The tests that touch the database run against a real Postgres, the same version as the server's.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: bench
+          POSTGRES_PASSWORD: bench
+          POSTGRES_DB: bench_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bench -d bench_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/constraints.txt
+      - name: Install the pinned versions
+        run: pip install -r requirements.txt -r requirements-dev.txt -c constraints.txt
+      - name: Lint
+        run: ruff check .
+      - name: Tests
+        # With CI set (GitHub sets it), a missing database fails the run instead of skipping those tests.
+        run: pytest
+
+  frontend:
+    name: "Front end: lint, tests, types and build"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install exactly what the lock file says
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Tests
+        run: npm test
+      - name: Type check and build
+        run: npm run build
+      # The browser tests run in the stack job, against the built product. A mistake in their types is found here, sooner.
+      - name: Type check the browser tests
+        run: npm run typecheck:e2e
+
+  stack:
+    name: "Docker: build the images, then smoke-test and browser-test the running stack"
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the images and start the three containers
+        run: docker compose up --detach --build --wait
+      - name: Smoke test
+        run: sh deploy/smoke-test.sh http://localhost:8080
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install the browser tests and the browser they drive
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+      - name: Browser tests
+        working-directory: frontend
+        run: npm run test:e2e
+      # Every step of the failed tests, with the page as it was: download it, then npx playwright show-report <folder>.
+      - name: Keep the report, if a browser test failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-report
+          path: frontend/playwright-report/
+          retention-days: 7
+      - name: Show what the containers printed, if anything failed
+        if: failure()
+        run: docker compose logs
+      # Hand the exact images that passed to the deploy job, so what is deployed is what was tested.
+      - name: Save the tested images
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save --output benchmarking-images.tar benchmarking-api benchmarking-web
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: images
+          path: benchmarking-images.tar
+          retention-days: 1
+
+  deploy:
+    name: Deploy to the demo server
+    needs: stack
+    # Only what passed everything above, only from main, and only once the server's address has been
+    # set as the repository variable DEPLOY_HOST. Until then this job is skipped and CI stays green.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    # An environment gives the deployment its own record and link in GitHub, and a place to require
+    # a person's approval before it runs, if the team wants one.
+    environment:
+      name: demo
+      url: https://${{ vars.DEPLOY_HOST }}
+    concurrency: deploy-demo     # one deployment at a time
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: images
+      - name: Put the deploy key where SSH can read it
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+      - name: Deploy the tested images
+        # The same script a person runs by hand. The server's identity is pinned by deploy/azure/known_hosts.
+        shell: pwsh
+        run: >-
+          ./deploy/azure/deploy.ps1
+          -HostName "${{ vars.DEPLOY_HOST }}"
+          -SshKey "$HOME/.ssh/deploy_key"
+          -Images benchmarking-images.tar
+          -KnownHosts deploy/azure/known_hosts
+      - name: Smoke test the live site
+        run: sh deploy/smoke-test.sh "https://${{ vars.DEPLOY_HOST }}"

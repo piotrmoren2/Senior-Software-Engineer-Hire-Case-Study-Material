@@ -33,7 +33,8 @@ def review(result: validation.ParseResult, benchmark: pd.DataFrame, can_add: boo
     results = scoring.score_deals(new, benchmark, rules)
     addable, with_warnings, present = [], 0, 0
     if can_add:
-        for row, scored, stored in zip(result.accepted, results, analytics.stored_rows(new, benchmark, Deal.key)):
+        # strict: the three lists are one entry per accepted row. If they ever fell out of step, fail loudly, not quietly.
+        for row, scored, stored in zip(result.accepted, results, analytics.stored_rows(new, benchmark, Deal.key), strict=True):
             if stored is not None:
                 scored.in_benchmark = True
                 scored.differs_from_stored = differences(row.item, stored)

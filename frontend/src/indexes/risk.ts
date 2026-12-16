@@ -42,6 +42,16 @@ export interface RiskStats {
 export const MIN_MONTHS_TO_ANNUALISE = 12;
 
 /**
+ * Volatility a year: the sample standard deviation of the monthly returns, times the square root of 12.
+ * The risk table and the rolling line both use this, so they cannot disagree.
+ */
+export function annualisedVolatility(values: number[]): number {
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+  const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1);
+  return Math.sqrt(variance) * Math.sqrt(12);
+}
+
+/**
  * Return and risk figures for one index over the range.
  *
  * - Annualised return: (1 + total return) ^ (12 / months) - 1.
@@ -59,8 +69,6 @@ export function riskStats(points: Point[]): RiskStats {
 
   const totalReturn = run[months - 1].cumulative!;
   const enough = months >= MIN_MONTHS_TO_ANNUALISE;
-  const mean = values.reduce((sum, value) => sum + value, 0) / months;
-  const variance = months > 1 ? values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (months - 1) : 0;
   const extreme = (pick: (a: number, b: number) => boolean) => {
     const at = values.reduce((bestAt, value, i) => (pick(value, values[bestAt]) ? i : bestAt), 0);
     return { month: run[at].month, value: values[at] };
@@ -70,7 +78,7 @@ export function riskStats(points: Point[]): RiskStats {
     months,
     totalReturn,
     annualisedReturn: enough ? (1 + totalReturn) ** (12 / months) - 1 : null,
-    annualisedVolatility: enough ? Math.sqrt(variance) * Math.sqrt(12) : null,
+    annualisedVolatility: enough ? annualisedVolatility(values) : null,
     worst: extreme((a, b) => a < b),
     best: extreme((a, b) => a > b),
     maxDrawdown: maxDrawdown(run),

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { formatMonth } from "../format";
 import { lastMonths } from "./returns";
+import type { ZoomControl } from "./zoom";
 
 interface Props {
   /** Every month that has data, oldest first ("2021-03"). Other months cannot be picked. */
@@ -8,6 +9,8 @@ interface Props {
   from: string;
   to: string;
   onChange: (from: string, to: string) => void;
+  /** The zoom within the range. It is stated here because this box is in sight on every tab. */
+  zoom: ZoomControl;
 }
 
 type End = "from" | "to";
@@ -28,7 +31,7 @@ const PRESETS = [
  * to the last month, so a whole range takes two clicks. Picking a start after the end (or the reverse)
  * moves the other end with it.
  */
-export function MonthRangePicker({ months, from, to, onChange }: Props) {
+export function MonthRangePicker({ months, from, to, onChange, zoom }: Props) {
   const [editing, setEditing] = useState<End | null>(null);
   const [year, setYear] = useState(Number(from.slice(0, 4)));
   const available = new Set(months);
@@ -66,6 +69,8 @@ export function MonthRangePicker({ months, from, to, onChange }: Props) {
   );
 
   return (
+    // Escape closes the calendar from wherever the focus is inside the group, so the key is caught on the group.
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <fieldset className="date-range" onKeyDown={(event) => event.key === "Escape" && setEditing(null)}>
       <legend>Date range</legend>
       {field("from", "From", from)}
@@ -82,6 +87,18 @@ export function MonthRangePicker({ months, from, to, onChange }: Props) {
           );
         })}
       </div>
+
+      {zoom.window && (
+        <div className="zoom-note">
+          <span>
+            Zoomed to {formatMonth(zoom.window.from)} to {formatMonth(zoom.window.to)}
+          </span>
+          {/* The full name does not fit on the line, so it is only read out. */}
+          <button type="button" className="link" aria-label="Reset zoom" onClick={() => zoom.onChange(null)}>
+            Reset
+          </button>
+        </div>
+      )}
 
       {editing && (
         <div id="month-calendar" className="month-calendar" role="group" aria-label={editing === "from" ? "Pick the first month" : "Pick the last month"}>

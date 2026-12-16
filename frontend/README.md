@@ -1,13 +1,15 @@
 # Benchmarking front end
 
-One React app for both tools:
+One React app for both parts:
 
-- **HF indexes** (the Part 1 exercise): compare hedge fund strategy indexes over a date range, see monthly and
-  cumulative returns, and export the numbers behind the view to CSV.
-- **Deal benchmark, Score a deal, History** (the Part 2 exercise): the screens of the deal benchmarking tool.
-  They call the API in `../backend`.
+- **HF indexes** (Part 1): compare hedge fund strategy indexes over a date range, with each other and against
+  the composite, as returns, drawdowns and volatility, zoom into a stretch, find what drove an unusual month,
+  export the numbers behind the view to CSV, and send the view as a link.
+- **Deal benchmark, Score a deal, History** (Part 2): the screens of the deal benchmarking tool. They call the
+  API in `../backend`.
 
-This is a deliberately minimal version. It covers the core of each tool and little beyond it yet.
+What was built and why, and what was left out, is in the [README at the top](../README.md). Screenshots are in
+the [walkthrough](../docs/WALKTHROUGH.md). This file is the reference for working on the front end.
 
 ## Run it
 
@@ -16,7 +18,7 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Needs Node 20 or newer. Other commands: `npm test` (unit tests), `npm run build` (type check and production build).
+Needs Node 20 or newer. The other commands are under [Checks](#checks).
 
 The **HF indexes** screen needs nothing else: its data file is 91 KB, so it ships with the page and every
 calculation runs in the browser.
@@ -30,31 +32,59 @@ The brief lists four questions an analyst asks of these indexes. The screen is b
 
 | The analyst's question | What answers it |
 |---|---|
-| How have the strategies performed against the composite, month by month and cumulatively? | The **Cumulative** and **Monthly** tabs. The screen opens on the composite and its four strategies |
-| How much history is there, and is any missing? | The **Month by month** tab (a blank cell is a missing month) and a notice under the index picker |
+| How have the strategies performed against the composite, month by month and cumulatively? | The **Cumulative** and **Monthly** tabs draw them together, the **Excess return** tab shows how far each is ahead or behind. The screen opens on the composite and its four strategies |
+| How much history is there, and is any missing? | The **Month by month** tab (a blank cell is a missing month) and a notice at the top of the controls column |
 | When a month was unusually strong or weak, what drove it? | Unusual months are outlined in the **Month by month** grid. Picking a month shows what moved underneath that index |
-| How volatile has each strategy been, and how deep were its worst drawdowns? | The **Drawdown** and **Return and risk** tabs |
+| How volatile has each strategy been, and how deep were its worst drawdowns? | The **Drawdown and volatility** tab shows when, the **Return and risk** tab gives the figures |
 
 The screen shows one view at a time, as tabs, with the controls beside it. On a wide screen a view is sized to
-the window, so comparing two views is one click and not a scroll. The view is part of the address
-(`#/?view=drawdown`), so it survives a reload, the browser's Back button steps through views, and a view can be
-linked to. The selected indexes and date range apply to every view and are kept when switching.
+the window, so comparing two views is one click and not a scroll. The selected indexes, the date range and the
+zoom apply to every view and are kept when switching.
 
 The controls:
 
 - **Indexes:** tick any of the 13 indexes, grouped by strategy. The picker is also the chart legend.
 - **Date range:** a first and a last month, picked from a calendar of months, with 1Y, 3Y, 5Y and All shortcuts.
-- **Export CSV:** one line per index per month with the monthly return, cumulative return and drawdown, exactly as shown.
+- **Zoom:** drag across any chart, or move the two handles under it, by mouse or with the arrow keys. Escape
+  abandons a drag. Reset zoom is on the chart's card and, on every tab, beside the date range.
+- **Export CSV:** one line per index per month with every measure the screen shows, for the months shown.
 - **Data tab:** the same rows on the page, for reading values without hovering.
+- **Copy link:** puts the address of the view on the clipboard.
+
+### The view is in the address
+
+Everything that can be changed on the screen is written in the address, and nowhere else:
+
+```
+#/?view=drawdown&indexes=HF-COMP,HF-EQ&from=2020-01&to=2022-12&zoom=2020-03,2020-12&focus=HF-EQ&month=2020-03
+```
+
+- `focus` and `month` are the index and the month picked in the Month by month grid. `indexes=none` is an empty selection.
+- **Defaults are left out,** so the opening view is just `#/`. A link that ends at the latest month therefore follows
+  the data when a new month is added.
+- **A link that makes no sense opens anyway.** Links get cut, edited and go stale, so a part that cannot be read is
+  ignored and its default used.
+- **Changing the tab is a step for the browser's Back button.** Everything else rewrites the current step, so
+  ticking five boxes does not take five presses of Back to leave.
+- The address is written when a zoom handle is let go, not while it moves: browsers limit how often a page may do it.
 
 ### Calculation choices
 
 - **Cumulative return** compounds from the first month of the selected range: `product(1 + monthly_return) - 1`.
   Changing the start month restarts the compounding.
+- **Zoom is applied last.** Every figure is calculated over the selected range, and only then are the months
+  outside the zoom left out. So a zoom cannot change a figure: the Data tab and the export hold the same values for
+  a month, zoomed or not. The risk table and the month-by-month grid always cover the whole range.
+- **Excess return** is an index's cumulative return minus the composite's, in percentage points, both from the first
+  month of the range. It is the plain difference because that can be checked by eye against the Cumulative tab. One
+  consequence: once an index is ahead, a month in which both gain the same still widens the gap.
+- **Rolling volatility** is the volatility a year of the 12 months up to and including each month, by the same
+  function as the risk table. It looks back past the start of the range, so the range does not change it. It is
+  unknown for the first 11 months of the file, and while a missing month is among its 12.
 - **Missing values are never filled in.** A blank monthly return is left as a gap. Cumulative return cannot be
-  compounded through an unknown month, so from the first missing month onwards it is shown as unknown. Drawdown
-  and the risk figures follow the same rule: they use the months up to the first missing one, and the table says
-  how many months that is.
+  compounded through an unknown month, so from the first missing month onwards it is shown as unknown. Excess
+  return, drawdown and the risk figures follow the same rule: they use the months up to the first missing one, and
+  the risk table says how many months that is.
 - **Drawdown** is how far an index is below the highest level it has reached since the start of the range. The
   level at the start counts as the first peak, so a range that opens with a loss starts in drawdown.
 - **Return a year** is `(1 + total return) ^ (12 / months) - 1`. **Volatility a year** is the sample standard
@@ -75,7 +105,8 @@ The controls:
 The file is a complete grid of 13 indexes over 106 months (January 2018 to October 2026): no missing rows and no
 duplicates. The only gap is **Special Situations**, which has blank returns for September and October 2026.
 A test in `src/indexes/returns.test.ts` asserts exactly this, so a changed data file is noticed. When a selected
-index has a gap inside the selected range, the screen says so under the index picker.
+index has a gap inside the selected range, the screen says so at the top of the controls column, where it is in
+sight on a short screen too.
 
 ## Deal screens
 
@@ -122,11 +153,39 @@ Choices worth knowing:
 |---|---|
 | `src/App.tsx`, `src/router.ts` | The page frame, the navigation, and which screen the address shows |
 | `src/indexes/` | The HF index explorer: data loading, export, and its components |
-| `src/indexes/returns.ts`, `risk.ts`, `drivers.ts` | The calculations, as pure functions: returns, drawdown and risk figures, unusual months |
+| `src/indexes/returns.ts`, `excess.ts`, `risk.ts`, `rolling.ts`, `drivers.ts` | The calculations, as pure functions: returns, return against the composite, drawdown and risk figures, rolling volatility, unusual months |
+| `src/indexes/view.ts`, `zoom.ts` | The rows behind what is on screen, the zoom that picks the months shown, and the export |
+| `src/indexes/explorerState.ts` | What the screen is showing, and how that is written in the address |
 | `src/deals/` | The deal screens, and `api.ts`: one function per API endpoint with the shapes it returns |
 | `src/components/`, `src/format.ts`, `src/styles.css` | Shared pieces: tabs, line keys, number and date formatting, colours and layout |
-| `src/indexes/*.test.ts`, `src/deals/*.test.ts` | Unit tests for the calculations, the data file and the export |
+| `src/**/*.test.ts` | Unit tests, beside the code they test |
+| `e2e/`, `playwright.config.ts` | The browser tests: `*.spec.ts` by flow, and the helpers they share |
 
-## Not built yet
+## Checks
 
-Zooming a chart, tests for the deal screens, and hosting.
+```
+npm run lint       # oxlint: mistakes, React hook rules, accessibility
+npm test           # vitest: the calculations, the data file, the export, formatting, addresses
+npm run build      # type check, then the production build
+npm run test:e2e   # Playwright: the main flows in a real browser, against the running product
+```
+
+The logic lives in plain functions outside the components, and the unit tests cover it. The components are covered
+by the browser tests: 30 flows over every screen, about 20 seconds. They need two things first:
+
+```
+npx playwright install --only-shell chromium     # once: the browser they drive
+docker compose up -d --build --wait              # one folder up: the product, on http://localhost:8080
+```
+
+They add the sample deals to the benchmark and undo them again, so they refuse any address that is not this
+machine, and stop if the benchmark holds anything besides the starting book. `npm run test:e2e -- zoom` runs one
+file. `E2E_BASE_URL=http://localhost:5173` points them at the development server.
+
+ESLint's TypeScript plugin does not support TypeScript 7, so the linter is oxlint; the rules that are switched off,
+and why, are in `.oxlintrc.json`.
+
+## Not built
+
+What was left out of the HF indexes screen and why, and what I would add next, is in the
+[README at the top](../README.md#what-i-chose-not-to-build).

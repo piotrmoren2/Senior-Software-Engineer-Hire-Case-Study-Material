@@ -109,7 +109,8 @@ main > *,
 .explorer-main > *,
 .explorer-controls > *,
 .tab-panel > *,
-.stale > * {
+.stale > *,
+div:has(> .card) > * {
   min-width: 0;
 }
 
@@ -153,9 +154,16 @@ main > *,
 
 .page-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px 16px;
   min-height: 34px;
+}
+
+.page-actions {
+  display: flex;
+  gap: 8px;
 }
 
 h1,
@@ -413,6 +421,15 @@ legend {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--text-primary);
+}
+
+/* The zoom, stated under the range it is in. */
+.zoom-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  font-size: 13px;
 }
 
 .month-calendar {
@@ -747,6 +764,19 @@ form.card {
   height: clamp(360px, 46vh, 620px);
 }
 
+/* How wide an axis label comes out depends on the system's font. A long one sticks out into the card's padding instead of losing its sign. */
+.chart-area .recharts-surface {
+  overflow: visible;
+}
+
+/* A chart with nothing to draw says so where the lines would be, and keeps its height, so nothing jumps as the zoom moves past it. */
+.chart-area.empty {
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
 .line-key {
   flex: none;
 }
@@ -793,7 +823,7 @@ form.card {
 
 .readout-row {
   display: grid;
-  grid-template-columns: 24px 64px 1fr;
+  grid-template-columns: 24px 76px 1fr;
   gap: 8px;
   align-items: center;
 }
@@ -801,10 +831,137 @@ form.card {
 .readout-row strong {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .readout-row span {
   color: var(--text-secondary);
+}
+
+/* The tooltip is in front of whatever it reaches over, such as the zoom slider under the plot. */
+.recharts-tooltip-wrapper {
+  z-index: 1;
+}
+
+/* Two plots, one above the other, show a tooltip each. With all 13 indexes in them they just fit under one another. */
+.chart-area.half .readout {
+  font-size: 12px;
+  line-height: 1.15;
+}
+
+/* Zoom slider: two range inputs, one per handle, over one drawn track. It keeps its height when the plots take what is spare. */
+.zoom-slider {
+  --handle-width: 14px;
+  --handle-height: 21px;
+  flex: none;
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.zoom-track {
+  position: relative;
+  height: var(--handle-height);
+}
+
+/* The track is the whole range. The stretch between the handles is what the chart shows. */
+.zoom-track::before,
+.zoom-track i {
+  content: "";
+  position: absolute;
+  inset: 0;
+  height: 3px;
+  margin: auto 0;
+  border-radius: 2px;
+  background: var(--axis);
+}
+
+.zoom-track i {
+  background: var(--accent);
+}
+
+/* The inputs lie over each other: they let the pointer through, and only their handles take it. */
+.zoom-track input[type="range"] {
+  appearance: none;
+  position: absolute;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+
+/* The first handle is left of its month and the last one right of it, so neither can cover the other, however short the stretch. */
+.zoom-track input:first-of-type {
+  margin-left: calc(-1 * var(--handle-width));
+}
+
+/* The same handle twice: a browser drops a whole rule when it does not know one of its selectors. */
+.zoom-track input::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: var(--handle-width);
+  height: var(--handle-height);
+  border: 2px solid var(--accent);
+  border-radius: 5px;
+  background: var(--surface);
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+
+.zoom-track input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--handle-width);
+  height: var(--handle-height);
+  border: 2px solid var(--accent);
+  border-radius: 5px;
+  background: var(--surface);
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+
+/* The focus ring goes round the handle. Each input reaches along the track as far as its handle can go, so a ring round the input would not show where it is. */
+.zoom-track input:focus-visible {
+  outline: none;
+}
+
+.zoom-track input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.zoom-track input:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The first and last month shown, under the two ends of the stretch they belong to. Where the stretch is too short
+   for both, they stick out at its sides, but never past the ends of the track. */
+.zoom-months {
+  display: grid;
+}
+
+.zoom-months div {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+/* A finger gets a larger handle. The hint about dragging goes: that takes a mouse, and on a phone there is no room for it. */
+@media (pointer: coarse) {
+  .zoom-slider {
+    --handle-width: 24px;
+    --handle-height: 28px;
+  }
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  .zoom-hint {
+    display: none;
+  }
 }
 
 /* Tabs: one view at a time. The active tab is marked by an underline as well as its colour.
@@ -817,11 +974,14 @@ form.card {
   border-bottom: 1px solid var(--border);
 }
 
+/* The underline is a real border, there on every tab and coloured on the active one. An inset shadow
+   would do the same job, but on a display scaled to 125% or 150% it leaves hairlines at the tab's sides. */
 .tabs button {
   flex: none;
-  padding: 8px 14px;
+  padding: 8px 14px 6px;
   border: 0;
-  border-radius: 6px 6px 0 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   background: none;
   color: var(--text-secondary);
   font-weight: 500;
@@ -832,7 +992,7 @@ form.card {
 }
 
 .tabs button[aria-selected="true"] {
-  box-shadow: inset 0 -2px 0 var(--accent);
+  border-bottom-color: var(--accent);
   color: var(--text-primary);
 }
 
@@ -860,6 +1020,11 @@ form.card {
   max-height: none;
 }
 
+/* Two plots in one card share its height. */
+.tab-panel > .card.fill > .chart-area.half {
+  min-height: 140px;
+}
+
 /* The chart is taken out of the flow, so it takes its size from the space it is given and never props it open. */
 .tab-panel > .card.fill > .chart-area {
   position: relative;
@@ -877,6 +1042,11 @@ form.card {
     flex: none;
     height: clamp(320px, 50vh, 560px);
   }
+
+  /* Low enough to see both at once: they are there to be compared. */
+  .tab-panel > .card.fill > .chart-area.half {
+    height: clamp(200px, 30vh, 320px);
+  }
 }
 
 /* A card's title with a control beside it. */
@@ -891,6 +1061,18 @@ form.card {
 
 .card-head h2 {
   margin: 0;
+}
+
+/* On a chart the control is "Reset zoom". It has its place in the row whether it is in sight or not, so it must not
+   take a row of its own on a narrow screen: a long title wraps beside it instead. */
+.chart-head {
+  flex-wrap: nowrap;
+  align-items: baseline;
+  margin-bottom: 0;
+}
+
+.chart-head button {
+  flex: none;
 }
 
 .inline-field {
@@ -1003,6 +1185,21 @@ button.link {
   align-items: center;
   gap: 12px;
   min-height: 30px;
+}
+
+/* On a phone there is no room for the four in a row: the name and the value come first, the bar and the words under them. */
+@media (max-width: 600px) {
+  .driver-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding-block: 6px;
+  }
+
+  .driver-row > .driver-bar,
+  .driver-row > .hint {
+    grid-column: 1 / -1;
+    order: 1;
+  }
 }
 
 .driver-bar {

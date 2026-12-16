@@ -119,9 +119,9 @@ def validate_records(records: list, model: type[T], lines: list | None = None) -
                 result.issues.append(Issue(line, column, values.get(column), _message(err, values.get(column)), ERROR))
             # Still report unusual values in the columns that did parse, so one upload shows everything.
             parsed = {c: _as_number(v) for c, v in values.items() if c not in failed}
-            result.issues += _range_warnings(model, line, lambda column, attr: parsed.get(column))
+            result.issues += _range_warnings(model, line, lambda column, attr, parsed=parsed: parsed.get(column))
             continue
-        warnings = _range_warnings(model, line, lambda column, attr: getattr(item, attr))
+        warnings = _range_warnings(model, line, lambda column, attr, item=item: getattr(item, attr))
         result.issues += warnings
         passed.append(Row(line, item, bool(warnings)))
 

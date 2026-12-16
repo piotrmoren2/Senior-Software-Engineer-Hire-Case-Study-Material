@@ -1,16 +1,18 @@
 import { LineKey } from "../components/LineKey";
 import { formatMonth, formatPercent } from "../format";
-import type { ChartSeries } from "./ReturnChart";
+import type { ChartSeries } from "./LinePlot";
 import { MIN_MONTHS_TO_ANNUALISE, type RiskStats } from "./risk";
 
 interface Props {
   /** The first month of the selected range, for the note under the table. */
   from: string;
+  /** The charts are zoomed. These figures are not: they always cover the whole range. */
+  zoomed: boolean;
   rows: { series: ChartSeries; stats: RiskStats }[];
 }
 
 /** Return and risk over the selected range, one line per selected index. */
-export function RiskTable({ from, rows }: Props) {
+export function RiskTable({ from, zoomed, rows }: Props) {
   return (
     <section className="card">
       <h2>Return and risk</h2>
@@ -67,7 +69,7 @@ export function RiskTable({ from, rows }: Props) {
       <p className="note">
         Over the months from {formatMonth(from)} up to each index's first missing month. Yearly figures need at least {MIN_MONTHS_TO_ANNUALISE} months.
         Volatility is the standard deviation of monthly returns, times the square root of 12. A drawdown is the fall from the highest point reached
-        so far.
+        so far.{zoomed && " The zoom does not change these figures: they cover the whole selected range."}
       </p>
     </section>
   );

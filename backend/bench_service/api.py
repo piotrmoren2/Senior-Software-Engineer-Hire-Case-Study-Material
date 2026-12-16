@@ -129,4 +129,5 @@ def undo_contribution(store: StoreDep, contribution_id: int) -> Contribution:
     try:
         return store.undo(contribution_id)
     except LookupError:
-        raise HTTPException(status_code=404, detail="There is no such contribution.")
+        # "from None": the 404 is the whole answer. The lookup error behind it is not a second failure to report.
+        raise HTTPException(status_code=404, detail="There is no such contribution.") from None

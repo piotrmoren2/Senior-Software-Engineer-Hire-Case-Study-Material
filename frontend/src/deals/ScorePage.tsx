@@ -19,13 +19,20 @@ export function ScorePage() {
   const [busy, setBusy] = useState(false);
 
   const activeRules = rules ?? options.data?.scoring ?? null;
+  // The two numbers themselves, for the effect below to depend on. The object holding them is new on
+  // every render, so depending on it would score again on every render.
+  const minPeers = activeRules?.min_peers;
+  const extremePercent = activeRules?.extreme_percent;
 
   // Score when something is submitted, and again when the thresholds change, so the readings always match them.
   useEffect(() => {
-    if (!submission || !activeRules) return;
+    if (!submission || minPeers === undefined || extremePercent === undefined) return;
+    const thresholds = { min_peers: minPeers, extreme_percent: extremePercent };
     let current = true;
+    // Starting a request is what this effect is for, and "busy" says that it has started.
+    // oxlint-disable-next-line react/set-state-in-effect
     setBusy(true);
-    const request = submission.kind === "file" ? api.scoreFile(submission.file, activeRules) : api.scoreDeal(submission.deal, activeRules);
+    const request = submission.kind === "file" ? api.scoreFile(submission.file, thresholds) : api.scoreDeal(submission.deal, thresholds);
     request.then(
       (result) => current && (setReview(result), setError(null), setBusy(false)),
       (failure: Error) => current && (setReview(null), setError(failure.message), setBusy(false)),
@@ -33,7 +40,7 @@ export function ScorePage() {
     return () => {
       current = false;
     };
-  }, [submission, activeRules?.min_peers, activeRules?.extreme_percent]);
+  }, [submission, minPeers, extremePercent]);
 
   if (options.error) return <p className="card error" role="alert">{options.error}</p>;
   if (!options.data || !activeRules) return <p className="card">Loading...</p>;
@@ -118,12 +125,14 @@ function TypedDealForm({ options, values, onChange, onSubmit }: { options: Optio
   );
 }
 
+/** What was typed as a whole number between low and high. Anything that is not a number gives the fallback. */
+function number(value: string, low: number, high: number, fallback: number): number {
+  const parsed = Math.round(Number(value));
+  return Number.isFinite(parsed) && value !== "" ? Math.min(high, Math.max(low, parsed)) : fallback;
+}
+
 /** The two thresholds behind a reading. Changing one re-scores what is on screen. */
 function RulesForm({ rules, onChange }: { rules: ScoringRules; onChange: (rules: ScoringRules) => void }) {
-  const number = (value: string, low: number, high: number, fallback: number) => {
-    const parsed = Math.round(Number(value));
-    return Number.isFinite(parsed) && value !== "" ? Math.min(high, Math.max(low, parsed)) : fallback;
-  };
   return (
     <fieldset className="rules">
       <legend>When to call a value high or low</legend>

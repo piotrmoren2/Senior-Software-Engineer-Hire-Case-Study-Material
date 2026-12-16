@@ -131,6 +131,9 @@ interface DriversProps {
   onFocus: (id: string) => void;
 }
 
+/** How far a month was from the usual one, in words: "3.8 standard deviations below". */
+const away = (distance: number) => `${Math.abs(distance).toFixed(1)} standard deviations ${distance < 0 ? "below" : "above"}`;
+
 /** One month of one index, set against its usual month, and the indexes underneath it for the same month. */
 function MonthDrivers({ dataset, focus, month, styles, onFocus }: DriversProps) {
   const returns = dataset.returns.get(focus.id)!;
@@ -147,7 +150,6 @@ function MonthDrivers({ dataset, focus, month, styles, onFocus }: DriversProps) 
   const known = items.filter((item) => item.value !== null);
   const average = known.length ? known.reduce((sum, item) => sum + item.value!, 0) / known.length : null;
   const scale = Math.max(Math.abs(value), ...known.map((item) => Math.abs(item.value!)));
-  const away = (d: number) => `${Math.abs(d).toFixed(1)} standard deviations ${d < 0 ? "below" : "above"}`;
 
   return (
     <div className="drivers" aria-live="polite">

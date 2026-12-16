@@ -1,5 +1,10 @@
 node_modules/
 dist/
+# The browser tests try the finished image from outside, so they are no part of it.
+e2e/
+playwright.config.ts
+playwright-report/
+test-results/
 *.md
 Dockerfile
 .dockerignore

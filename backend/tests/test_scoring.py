@@ -11,7 +11,8 @@ LATEST = "2026-06-30"
 
 def benchmark(*rows) -> pd.DataFrame:
     """A small benchmark from (deal_id, quarter, sector, {metric: value}) rows. A metric left out is blank."""
-    records = [{"deal_id": deal_id, "company": deal_id, "quarter": quarter, "sector": sector, **values} for deal_id, quarter, sector, values in rows]
+    records = [{"deal_id": deal_id, "company": deal_id, "quarter": quarter, "sector": sector, **values}
+               for deal_id, quarter, sector, values in rows]
     return pd.DataFrame(records, columns=["deal_id", "company", "quarter", "sector", *METRICS])
 
 
@@ -83,8 +84,8 @@ def test_an_empty_benchmark_has_no_peers():
 
 def test_a_deal_above_nine_in_ten_sector_peers_reads_high():
     result, by = score(benchmark(*peers("Healthcare", "leverage", range(1, 11))), "Healthcare", leverage=9.5)
-    leverage = by["leverage"]
-    assert (leverage.in_sector.peers, leverage.in_sector.below, leverage.in_sector.above, leverage.in_sector.percent_below) == (10, 9, 1, 90)
+    leverage, position = by["leverage"], by["leverage"].in_sector
+    assert (position.peers, position.below, position.above, position.percent_below) == (10, 9, 1, 90)
     assert (leverage.reading, leverage.tone, leverage.basis) == ("High: more risk", "bad", "sector")
     assert not result.few_sector_peers
 
@@ -140,7 +141,8 @@ def test_the_first_sample_deal_scored_against_the_starting_book(book, clean_rows
     by = {s.metric: s for s in result.scores}
 
     assert (result.deal_id, result.sector) == ("N001", "Business Services")
-    assert (result.sector_peers.deals, result.sector_peers.first_quarter, result.sector_peers.last_quarter) == (6, "2025-09-30", "2026-06-30")
+    sector_peers = result.sector_peers
+    assert (sector_peers.deals, sector_peers.first_quarter, sector_peers.last_quarter) == (6, "2025-09-30", "2026-06-30")
     assert (result.book.deals, result.few_sector_peers) == (64, True)
 
     leverage = by["leverage"]

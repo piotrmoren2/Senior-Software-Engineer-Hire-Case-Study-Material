@@ -31,6 +31,8 @@ export function FileDrop({ current, busy, onFile }: Props) {
 
   return (
     <>
+      {/* The label is also where a file is dropped. Dropping is an extra for the mouse: the file input inside does the same for everyone. */}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <label
         className={`file-drop${dragging ? " dragging" : ""}`}
         onDragOver={(event) => (event.preventDefault(), setDragging(true))}

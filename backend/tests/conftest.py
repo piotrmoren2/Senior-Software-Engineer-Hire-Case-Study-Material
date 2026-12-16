@@ -32,6 +32,7 @@ from bench_service.main import app
 
 BACKEND = Path(__file__).resolve().parents[1]
 DATABASE_FIXTURES = {"engine", "store", "client"}
+DEAL_COLUMN_NAMES = [info.alias or name for name, info in Deal.model_fields.items()]
 
 
 def pytest_collection_modifyitems(items):
@@ -77,8 +78,14 @@ def book() -> pd.DataFrame:
     """The starting book as a table, read straight from the file with nothing of ours in between.
 
     The calculations are checked against this, so a test does not use the code under test to prepare its own answer.
+    A column the Deal class has but the file does not have yet (a field added after the file was made) is
+    left blank, which is what the database returns for it. So adding a field does not break every test here.
     """
-    return pd.read_csv(BACKEND / "data" / "benchmark.csv")
+    frame = pd.read_csv(BACKEND / "data" / "benchmark.csv")
+    for column in DEAL_COLUMN_NAMES:
+        if column not in frame:
+            frame[column] = float("nan")
+    return frame
 
 
 # --- the database -----------------------------------------------------------------------------------

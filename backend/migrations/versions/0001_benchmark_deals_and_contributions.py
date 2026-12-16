@@ -1,7 +1,7 @@
 """benchmark deals and contributions
 
 Revision ID: 0001
-Revises: 
+Revises:
 Create Date: 2026-12-15 05:03:49.727083
 """
 import sqlalchemy as sa

@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc", "unicorn", "react", "jsx-a11y"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+
+    // Not needed since React 17: JSX no longer compiles to React.createElement.
+    "react/react-in-jsx-scope": "off",
+
+    // A chart library takes "how to draw a tooltip" as a function passed in a prop. That is its API, not a component defined during render.
+    "react/no-unstable-nested-components": ["error", { "allowAsProps": true }],
+
+    // role="group" and role="status" are valid ARIA. Swapping them for <fieldset> or <output> is a preference, and changes the default styling.
+    "jsx-a11y/prefer-tag-over-role": "off",
+
+    // Reports every empty table cell as a control with no label. A table cell is not a control.
+    "jsx-a11y/control-has-associated-label": "off",
+
+    // Wants Array#toSorted, which is newer than the ES2022 the project builds for. Every sort here already works on a fresh copy.
+    "unicorn/no-array-sort": "off"
+  },
+  "ignorePatterns": ["dist", "node_modules"]
+}

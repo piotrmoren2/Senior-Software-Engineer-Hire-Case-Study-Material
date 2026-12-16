@@ -1,0 +1,8 @@
+{
+  // The browser tests run in Node, so they get its types. The app runs in a browser, so src/ does not: it has its own tsconfig.json.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": [".", "../playwright.config.ts"]
+}
