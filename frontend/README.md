@@ -187,5 +187,5 @@ and why, are in `.oxlintrc.json`.
 
 ## Not built
 
-What was left out of the HF indexes screen and why, and what I would add next, is in the
+What was left out of the HF indexes screen, and why, is in the
 [README at the top](../README.md#what-i-chose-not-to-build).

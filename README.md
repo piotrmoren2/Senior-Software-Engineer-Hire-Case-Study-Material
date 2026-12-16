@@ -123,13 +123,7 @@ and the link make the answers easier to look into and to pass on.
   chart is zoomed. For the figures of a shorter stretch, select it as the range.
 - **A choice of rolling window.** Twelve months is the usual one, and it is the same length the yearly figures need.
 
-### What I would add next
-
-1. Excess return month by month, with how many months each index beat the composite.
-2. A button that turns the zoom into the date range, for when a stretch deserves its own calculation.
-3. Rolling correlation with the composite: whether the strategies still move apart when it matters.
-4. The filters of the Deal benchmark screen in the address too, as the HF indexes screen has them.
-5. The browser tests in Firefox and Safari's engine as well. They run in Chromium today.
+With more time I would add month-by-month excess return first, then rolling correlation with the composite.
 
 ## Part 2: Deal Benchmarking
 
@@ -233,8 +227,7 @@ frontend (lint, tests, types, build)    --+
 
 The database tests run against a real Postgres. The browser tests click through the main flows of every screen:
 both cases of the brief from upload to undo, the zoom, the export, and a view opened from its link. The smoke test
-runs before and after deploying, and what is deployed is the exact images that were tested. [CONTRIBUTING.md](CONTRIBUTING.md#what-the-pipeline-guarantees)
-explains each of those choices.
+runs before and after deploying, and what is deployed is the exact images that were tested.
 
 Deployment from CI is off until the repository is told where to deploy: a variable `DEPLOY_HOST` (the server's
 host name) and a secret `DEPLOY_SSH_KEY` (the deploy key), under Settings > Secrets and variables > Actions.
@@ -286,26 +279,3 @@ indexes screen needs only the front end; the deal screens also need the API and 
 | `.github/` | The CI pipeline and the pull request template |
 | `docs/` | The walkthrough, its screenshots, and a sample export |
 | `CONTRIBUTING.md` | How a team works on it |
-
-## Time and tools
-
-**Time.** The brief suggests four hours for Part 1. It took about three and a half: the minimum requirements
-(selecting indexes and a date range, the two charts, the export) in the first hour; the month calendar, drawdown
-and risk, the month-by-month grid and the tabs in the second; then the zoom, excess return, rolling volatility, the
-view in the address and the browser tests. Everything in this repository, both parts with the deployment, the
-pipeline and this write-up, was done in about ten hours of working sessions within a day.
-
-**AI assistance.** The pack allows any tools, including AI assistants, and that is what made those times
-possible. I worked with Claude Code throughout. I set the direction and made the calls: what to change, what to
-leave alone, and which of its proposals to take. It wrote the code and the tests, and drafted these documents.
-
-The work was checked the same way whoever typed it:
-
-- figures on the screens are tested against the same figures worked out separately;
-- the tests were shown to fail when the code is broken on purpose;
-- every figure in an exported file was compared with the same figure from pandas, zoomed and not;
-- every job of the pipeline was run by hand first, the test jobs in Linux containers;
-- the two cases were run on the original app before anything was claimed about it.
-
-**Stack.** React 19, TypeScript, Vite, Recharts and plain CSS on the front. Python 3.13, FastAPI, pandas,
-SQLAlchemy and Alembic on Postgres 17 at the back. Docker Compose, Caddy, GitHub Actions.

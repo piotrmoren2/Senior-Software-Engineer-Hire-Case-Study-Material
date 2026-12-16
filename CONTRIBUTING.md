@@ -163,33 +163,6 @@ Rules for data, whoever writes the code:
 - **The usual ranges and the readings are first guesses.** They are in the `Deal` class with a comment saying
   so. The deal team owns them, and a change to one is a one-line pull request.
 
-## What the pipeline guarantees
-
-`.github/workflows/ci.yml` runs on every push and pull request. Its choices, and the reason for each:
-
-- **Tests that need a database get a real one.** What they prove (a deal and quarter stored once when twenty
-  people add it at the same moment) rests on the database, not on Python. They only touch a database whose
-  name ends in `_test`, and they build its tables with the real migrations, so a missing migration fails the run.
-- **A missing database fails CI and skips locally.** With no Postgres on a laptop the other 64 tests still run.
-  In CI the same situation is an error, so the database tests cannot be silently left out.
-- **The smoke test runs twice:** against the stack built in CI, and against the live site after deploying. It
-  only reads and scores, so it leaves the data alone.
-- **The browser tests run against the built product,** the same images with a real API and database, not against
-  a page with its answers faked. They click through what people rely on: both cases from upload to undo, the zoom,
-  the export, a view opened from its link, and every tab on a phone. They add to the benchmark, so they refuse
-  any address that is not this machine, and each test puts back what it added, also when it fails.
-- **A flaky test shows.** Nothing is retried, and nothing waits for a fixed time. When a browser test fails, CI keeps
-  its report for a week: every step, with the page as it was.
-- **What is deployed is what was tested.** The deploy job receives the exact images those tests passed. It
-  runs `deploy/azure/deploy.ps1`, the same script a person runs, and refuses to talk to any machine that does
-  not hold the server key in `deploy/azure/known_hosts`.
-- **A lint rule that is switched off says why,** in `frontend/.oxlintrc.json` or beside the exception in the code.
-- **Versions are pinned.** `backend/constraints.txt` and `frontend/package-lock.json` make a laptop, CI and the
-  server install the same packages.
-
-Not in the pipeline yet: the browser tests in Firefox and Safari's engine, a dependency audit, and a registry for
-the images.
-
 ## Releasing and running it
 
 - **Release:** merge to `main`. CI builds the two images, starts them with Postgres, runs the smoke test and the
@@ -203,14 +176,3 @@ the images.
 - **What is it doing?** `docker compose logs -f api` on the server.
 - **Bad data got in:** the History screen, Undo. To start the demo data over:
   `docker compose exec api python -m bench_service.seed --reset`.
-
-## What a team of more than one would add next
-
-These are missing on purpose for a one-person exercise, and I would add them in this order:
-
-1. **Sign-in,** so that History says who added a contribution, and adding can be limited to the deal team.
-2. **Branch protection** on `main` (see above) and a `CODEOWNERS` file, so that a change to the `Deal` class
-   always asks for someone from the deal team.
-3. **Backups** of the database, and a restore that has been tried.
-4. **A staging copy** that every pull request deploys to, so a reviewer can click the change.
-5. **A registry** for the images, so the server pulls a version by name and a rollback is one command.
